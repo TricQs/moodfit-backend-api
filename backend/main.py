@@ -14,6 +14,7 @@ import time
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
@@ -86,6 +87,8 @@ app = FastAPI(
     title="MoodFit API",
     description="AI-powered wellness activity recommendations for the MoodFit Android app.",
     version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
 )
 
 app.add_middleware(
@@ -176,12 +179,547 @@ OFFLINE_FALLBACK: dict[str, list[dict]] = {
 
 
 # ---------------------------------------------------------------------------
-# Routes
+# HTML Templates
 # ---------------------------------------------------------------------------
 
-@app.get("/", tags=["Health"])
+LANDING_PAGE_HTML = """<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodFit API — Interactive Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.12) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .glass {
+            background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-200 min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <nav class="border-b border-white/5 py-4 glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i data-lucide="activity" class="h-5 w-5 text-white"></i>
+                </div>
+                <div>
+                    <span class="font-display font-bold text-lg text-white tracking-wide">MoodFit API</span>
+                    <span class="text-[10px] ml-1.5 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 font-medium">v1.0.0</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-6">
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-gray-400">System: Operational</span>
+                </div>
+                <a href="/docs" class="text-xs px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white font-medium transition duration-300 flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="h-3.5 w-3.5"></i> Swagger UI
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-10 grid lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- Left Column: Info & Form -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- Hero Description Card -->
+            <div class="glass rounded-2xl p-6 relative overflow-hidden">
+                <div class="absolute -right-16 -top-16 w-36 h-36 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <h1 class="text-3xl font-display font-bold text-white mb-3 leading-tight">
+                    Wellness Recommendation Engine
+                </h1>
+                <p class="text-gray-400 text-sm leading-relaxed mb-4">
+                    FastAPI backend yang ditenagai oleh Google Gemini AI untuk merekomendasikan aktivitas kesehatan berdasarkan kondisi emosi dan konteks personal pengguna secara real-time.
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <span class="text-xs px-2.5 py-1 rounded-lg bg-gray-800/80 border border-white/5 text-gray-300">Python 3.12</span>
+                    <span class="text-xs px-2.5 py-1 rounded-lg bg-gray-800/80 border border-white/5 text-gray-300">FastAPI</span>
+                    <span class="text-xs px-2.5 py-1 rounded-lg bg-gray-800/80 border border-white/5 text-gray-300">Gemini 2.5 Flash</span>
+                    <span class="text-xs px-2.5 py-1 rounded-lg bg-gray-800/80 border border-white/5 text-gray-300">Serverless (Vercel)</span>
+                </div>
+            </div>
+
+            <!-- Interactive Tester Card -->
+            <div class="glass rounded-2xl p-6">
+                <div class="flex items-center gap-2 mb-6">
+                    <i data-lucide="terminal" class="h-5 w-5 text-cyan-400"></i>
+                    <h2 class="font-display font-bold text-lg text-white">Interactive API Tester</h2>
+                </div>
+
+                <form id="recommendation-form" onsubmit="event.preventDefault(); fetchRecommendations();" class="space-y-5">
+                    
+                    <!-- Mood Selector -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Pilih Mood Anda</label>
+                        <div class="grid grid-cols-3 gap-2" id="mood-picker">
+                            <button type="button" onclick="selectMood('Stressed')" class="mood-btn border border-white/5 bg-gray-800/30 hover:bg-gray-800/50 hover:border-white/10 rounded-xl p-3 flex flex-col items-center gap-1.5 transition duration-200">
+                                <span class="text-lg">😰</span>
+                                <span class="text-xs font-medium text-gray-400">Stressed</span>
+                            </button>
+                            <button type="button" onclick="selectMood('Happy')" class="mood-btn border border-white/5 bg-gray-800/30 hover:bg-gray-800/50 hover:border-white/10 rounded-xl p-3 flex flex-col items-center gap-1.5 transition duration-200">
+                                <span class="text-lg">😊</span>
+                                <span class="text-xs font-medium text-gray-400">Happy</span>
+                            </button>
+                            <button type="button" onclick="selectMood('Tired')" class="mood-btn border border-white/5 bg-gray-800/30 hover:bg-gray-800/50 hover:border-white/10 rounded-xl p-3 flex flex-col items-center gap-1.5 transition duration-200">
+                                <span class="text-lg">🥱</span>
+                                <span class="text-xs font-medium text-gray-400">Tired</span>
+                            </button>
+                            <button type="button" onclick="selectMood('Productive')" class="mood-btn border border-white/5 bg-gray-800/30 hover:bg-gray-800/50 hover:border-white/10 rounded-xl p-3 flex flex-col items-center gap-1.5 transition duration-200">
+                                <span class="text-lg">⚡</span>
+                                <span class="text-xs font-medium text-gray-400">Productive</span>
+                            </button>
+                            <button type="button" onclick="selectMood('Bored')" class="mood-btn border border-white/5 bg-gray-800/30 hover:bg-gray-800/50 hover:border-white/10 rounded-xl p-3 flex flex-col items-center gap-1.5 transition duration-200">
+                                <span class="text-lg">😐</span>
+                                <span class="text-xs font-medium text-gray-400">Bored</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="selected-mood" required>
+                    </div>
+
+                    <!-- Context Textarea -->
+                    <div>
+                        <label for="context-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Konteks Personal (Opsional)</label>
+                        <textarea id="context-input" rows="3" placeholder="Contoh: sedang hujan di luar dan saya memiliki waktu luang 30 menit..." class="w-full text-sm bg-gray-950/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition duration-200 resize-none"></textarea>
+                    </div>
+
+                    <!-- Language and Extras Row -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="lang-select" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Bahasa</label>
+                            <select id="lang-select" class="w-full text-sm bg-gray-950/50 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-500 transition duration-200">
+                                <option value="Indonesian">Indonesia</option>
+                                <option value="English">English</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="health-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Health Data (Opsional)</label>
+                            <input type="text" id="health-input" placeholder="e.g. Heart Rate: 82 BPM" class="w-full text-sm bg-gray-950/50 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition duration-200">
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 text-white font-medium hover:from-cyan-400 hover:to-indigo-400 transition duration-300 flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/10">
+                        <i data-lucide="sparkles" class="h-4.5 w-4.5"></i>
+                        <span>Kirim Request ke API</span>
+                    </button>
+
+                </form>
+            </div>
+        </section>
+
+        <!-- Right Column: Results & Playground -->
+        <section class="lg:col-span-7 flex flex-col gap-6 min-h-[500px]">
+            
+            <!-- Result Card -->
+            <div class="glass rounded-2xl p-6 flex-1 flex flex-col">
+                <div class="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="eye" class="h-5 w-5 text-indigo-400"></i>
+                        <h2 class="font-display font-bold text-lg text-white">Live Output Console</h2>
+                    </div>
+                    <span id="response-status" class="hidden text-xs px-2.5 py-1 rounded-full font-semibold border"></span>
+                </div>
+
+                <!-- Live Results Area -->
+                <div class="flex-1 flex flex-col justify-center" id="output-area">
+                    
+                    <!-- Default Screen -->
+                    <div id="output-default" class="text-center py-12 px-6 flex flex-col items-center">
+                        <div class="h-16 w-16 rounded-2xl bg-gray-800/40 border border-white/5 flex items-center justify-center mb-4 text-gray-400">
+                            <i data-lucide="play" class="h-8 w-8 text-gray-500"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-white text-base mb-1.5">Mulai Uji Coba</h3>
+                        <p class="text-gray-400 text-sm max-w-sm">
+                            Pilih mood dan tulis konteks di panel sebelah kiri, lalu tekan tombol **Kirim Request** untuk memicu Gemini AI secara real-time.
+                        </p>
+                    </div>
+
+                    <!-- Loading Screen -->
+                    <div id="output-loading" class="hidden text-center py-12 flex flex-col items-center">
+                        <div class="relative h-12 w-12 mb-5">
+                            <div class="animate-spin rounded-full h-full w-full border-4 border-cyan-500/20 border-t-cyan-500"></div>
+                        </div>
+                        <h3 class="font-display font-bold text-white text-base mb-1">Menghubungi Gemini AI...</h3>
+                        <p class="text-gray-400 text-xs animate-pulse">Menghasilkan rekomendasi aktivitas sesuai mood</p>
+                    </div>
+
+                    <!-- Results Screen -->
+                    <div id="output-results" class="hidden space-y-4 w-full">
+                        <div class="grid gap-4 w-full" id="recommendations-container">
+                            <!-- Cards will be injected here -->
+                        </div>
+
+                        <!-- Collapse JSON panel -->
+                        <div class="border border-white/5 rounded-xl overflow-hidden mt-6 bg-gray-950/30">
+                            <button onclick="toggleJson()" class="w-full px-4 py-3 flex items-center justify-between text-xs text-gray-400 hover:text-white transition duration-200 border-b border-white/5">
+                                <span class="flex items-center gap-1.5 font-mono"><i data-lucide="code" class="h-3.5 w-3.5"></i> Raw JSON Response</span>
+                                <i data-lucide="chevron-down" id="json-chevron" class="h-4 w-4 transition duration-200"></i>
+                            </button>
+                            <pre id="json-body" class="hidden p-4 overflow-x-auto text-xs font-mono bg-gray-950/80 text-cyan-400 max-h-60 whitespace-pre-wrap select-all"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 py-6 mt-12 bg-gray-950/50">
+        <div class="max-w-7xl mx-auto px-6 text-center text-xs text-gray-500">
+            &copy; 2026 MoodFit Companion App. Built with FastAPI &amp; Google Gemini.
+        </div>
+    </footer>
+
+    <script>
+        // Init Lucide
+        lucide.createIcons();
+
+        let activeMood = '';
+
+        function selectMood(mood) {
+            activeMood = mood;
+            document.getElementById('selected-mood').value = mood;
+            
+            // Highlight active button
+            const buttons = document.querySelectorAll('.mood-btn');
+            buttons.forEach(btn => {
+                const label = btn.querySelector('.text-xs');
+                if (label && label.innerText === mood) {
+                    btn.classList.remove('border-white/5', 'bg-gray-800/30');
+                    btn.classList.add('border-cyan-500/50', 'bg-cyan-500/10', 'text-white');
+                    label.classList.remove('text-gray-400');
+                    label.classList.add('text-white');
+                } else {
+                    btn.classList.remove('border-cyan-500/50', 'bg-cyan-500/10', 'text-white');
+                    btn.classList.add('border-white/5', 'bg-gray-800/30');
+                    const otherLabel = btn.querySelector('.text-xs');
+                    if (otherLabel) {
+                        otherLabel.classList.remove('text-white');
+                        otherLabel.classList.add('text-gray-400');
+                    }
+                }
+            });
+        }
+
+        function toggleJson() {
+            const body = document.getElementById('json-body');
+            const chev = document.getElementById('json-chevron');
+            if (body.classList.contains('hidden')) {
+                body.classList.remove('hidden');
+                chev.classList.add('rotate-180');
+            } else {
+                body.classList.add('hidden');
+                chev.classList.remove('rotate-180');
+            }
+        }
+
+        async function fetchRecommendations() {
+            if (!activeMood) {
+                alert('Silakan pilih mood terlebih dahulu!');
+                return;
+            }
+
+            const context = document.getElementById('context-input').value;
+            const lang = document.getElementById('lang-select').value;
+            const health = document.getElementById('health-input').value;
+
+            // Show loading
+            document.getElementById('output-default').classList.add('hidden');
+            document.getElementById('output-results').classList.add('hidden');
+            document.getElementById('output-loading').classList.remove('hidden');
+            document.getElementById('response-status').classList.add('hidden');
+
+            const payload = {
+                mood: activeMood,
+                user_context: context || null,
+                language: lang,
+                health_data: health || null
+            };
+
+            try {
+                const response = await fetch('/api/recommendations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                document.getElementById('output-loading').classList.add('hidden');
+                document.getElementById('output-results').classList.remove('hidden');
+
+                // Set status badge
+                const statusBadge = document.getElementById('response-status');
+                statusBadge.classList.remove('hidden', 'bg-amber-500/10', 'text-amber-400', 'border-amber-500/20', 'bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+                
+                if (data.status === 'success') {
+                    statusBadge.innerText = '● Live Gemini AI';
+                    statusBadge.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+                } else {
+                    statusBadge.innerText = '● Fallback Offline Mode';
+                    statusBadge.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/20');
+                }
+
+                // Render JSON
+                document.getElementById('json-body').innerText = JSON.stringify(data, null, 2);
+
+                // Render Recommendations Cards
+                const container = document.getElementById('recommendations-container');
+                container.innerHTML = '';
+
+                data.recommendations.forEach(rec => {
+                    const card = document.createElement('div');
+                    card.className = 'border border-white/5 bg-gray-900/40 rounded-xl p-5 flex flex-col md:flex-row gap-4 items-start hover:border-white/10 transition duration-200 w-full';
+                    
+                    // Type styling
+                    let typeColor = 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+                    let typeIcon = 'brain';
+                    if (rec.type === 'Physical') {
+                        typeColor = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                        typeIcon = 'dumbbell';
+                    } else if (rec.type === 'Social') {
+                        typeColor = 'bg-sky-500/10 text-sky-400 border-sky-500/20';
+                        typeIcon = 'users';
+                    } else if (rec.type === 'Creative') {
+                        typeColor = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+                        typeIcon = 'palette';
+                    }
+
+                    card.innerHTML = `
+                        <div class="h-10 w-10 shrink-0 rounded-xl ${typeColor.split(' ')[0]} border ${typeColor.split(' ')[2]} flex items-center justify-center">
+                            <i data-lucide="${typeIcon}" class="h-5 w-5"></i>
+                        </div>
+                        <div class="flex-1 w-full">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1.5">
+                                <h4 class="font-display font-bold text-white text-base">${rec.title}</h4>
+                                <span class="text-[10px] w-fit px-2 py-0.5 rounded-full bg-gray-800/80 border border-white/5 text-gray-400 flex items-center gap-1 font-mono">
+                                    <i data-lucide="clock" class="h-3 w-3"></i> ${rec.duration}
+                                </span>
+                            </div>
+                            <p class="text-gray-400 text-sm leading-relaxed mb-3 text-left">${rec.description}</p>
+                            <div class="flex gap-2">
+                                <span class="text-[10px] px-2.5 py-0.5 rounded-lg border font-medium uppercase tracking-wider ${typeColor}">${rec.type}</span>
+                                <span class="text-[10px] px-2.5 py-0.5 rounded-lg border border-white/5 bg-gray-800/40 text-gray-400 font-medium uppercase tracking-wider">${rec.category}</span>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+                
+                lucide.createIcons();
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('output-loading').classList.add('hidden');
+                document.getElementById('output-default').classList.remove('hidden');
+                alert('Gagal menghubungi API. Silakan periksa koneksi Anda.');
+            }
+        }
+    </script>
+</body>
+</html>
+"""
+
+SWAGGER_UI_HTML = """<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/swagger-ui-themes@3.0.1/themes/3.x/theme-muted.css">
+<title>{app.title} - Swagger UI</title>
+<style>
+  body {
+    background-color: #0b0f19 !important;
+  }
+  .swagger-ui {
+    background-color: #0b0f19 !important;
+    color: #e5e7eb !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+  .swagger-ui .topbar {
+    display: none !important;
+  }
+  .swagger-ui .info {
+    margin: 40px 0 20px 0 !important;
+    padding: 0 20px !important;
+  }
+  .swagger-ui .info .title {
+    color: #ffffff !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-size: 2.5rem !important;
+    font-weight: 700 !important;
+  }
+  .swagger-ui .info p, .swagger-ui .info a, .swagger-ui .info li {
+    color: #9ca3af !important;
+    font-size: 14px !important;
+  }
+  .swagger-ui .scheme-container {
+    background: #0f172a !important;
+    box-shadow: none !important;
+    border-top: 1px solid #1e293b !important;
+    border-bottom: 1px solid #1e293b !important;
+    margin: 20px 0 !important;
+    padding: 20px !important;
+  }
+  .swagger-ui .opblock {
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: rgba(17, 24, 39, 0.5) !important;
+    margin-bottom: 12px !important;
+    overflow: hidden !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+  }
+  .swagger-ui .opblock .opblock-summary {
+    padding: 12px 20px !important;
+  }
+  .swagger-ui .opblock .opblock-summary-method {
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+  }
+  .swagger-ui .opblock-post {
+    border-color: rgba(16, 185, 129, 0.3) !important;
+  }
+  .swagger-ui .opblock-post .opblock-summary-method {
+    background: rgba(16, 185, 129, 0.1) !important;
+    color: #10b981 !important;
+    border: 1px solid rgba(16, 185, 129, 0.2) !important;
+  }
+  .swagger-ui .opblock-get {
+    border-color: rgba(59, 130, 246, 0.3) !important;
+  }
+  .swagger-ui .opblock-get .opblock-summary-method {
+    background: rgba(59, 130, 246, 0.1) !important;
+    color: #3b82f6 !important;
+    border: 1px solid rgba(59, 130, 246, 0.2) !important;
+  }
+  .swagger-ui .opblock .opblock-summary-path {
+    color: #ffffff !important;
+    font-weight: 500 !important;
+  }
+  .swagger-ui .opblock .opblock-summary-description {
+    color: #9ca3af !important;
+  }
+  .swagger-ui input[type=text], .swagger-ui select, .swagger-ui textarea {
+    background: #1f2937 !important;
+    border: 1px solid #374151 !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+  }
+  .swagger-ui .btn {
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+    transition: all 0.2s !important;
+  }
+  .swagger-ui .btn.execute {
+    background-color: #06b6d4 !important;
+    border-color: #06b6d4 !important;
+    color: #ffffff !important;
+  }
+  .swagger-ui .btn.execute:hover {
+    background-color: #0891b2 !important;
+    border-color: #0891b2 !important;
+  }
+  .swagger-ui .tabli a {
+    color: #9ca3af !important;
+  }
+  .swagger-ui .tabli.active a {
+    color: #ffffff !important;
+  }
+  .swagger-ui .model-box {
+    background: rgba(31, 41, 55, 0.5) !important;
+    border: 1px solid #374151 !important;
+    border-radius: 12px !important;
+    padding: 15px !important;
+  }
+  .swagger-ui section.models {
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+    background: rgba(17, 24, 39, 0.4) !important;
+    margin: 20px !important;
+  }
+  .swagger-ui section.models h4 {
+    color: #ffffff !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+  }
+  .swagger-ui .model-title {
+    color: #e5e7eb !important;
+  }
+  .swagger-ui .prop-name {
+    color: #06b6d4 !important;
+  }
+  .swagger-ui .prop-type {
+    color: #a855f7 !important;
+  }
+</style>
+</head>
+<body>
+<div id="swagger-ui"></div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script>
+  window.onload = function() {
+    const ui = SwaggerUIBundle({
+      url: '{app.openapi_url}',
+      dom_id: '#swagger-ui',
+      deepLinking: true,
+      presets: [
+        SwaggerUIBundle.presets.apis,
+        SwaggerUIBundle.SwaggerUIStandalonePreset
+      ],
+      layout: "BaseLayout",
+      showExtensions: true,
+      showCommonExtensions: true
+    });
+    window.ui = ui;
+  };
+</script>
+</body>
+</html>
+"""
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def root():
-    return {"status": "ok", "service": "MoodFit API", "version": "1.0.0"}
+    return HTMLResponse(content=LANDING_PAGE_HTML)
+
+
+@app.get("/docs", response_class=HTMLResponse, include_in_schema=False)
+def custom_swagger_ui_html():
+    rendered = SWAGGER_UI_HTML.replace("{app.title}", app.title).replace("{app.openapi_url}", app.openapi_url or "/openapi.json")
+    return HTMLResponse(content=rendered)
 
 
 @app.get("/health", tags=["Health"])
