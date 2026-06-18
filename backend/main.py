@@ -560,8 +560,10 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/swagger-ui-themes@3.0.1/themes/3.x/theme-muted.css">
 <title>{app.title} - Swagger UI</title>
 <style>
+  /* Base body and general layout */
   body {
     background-color: #0b0f19 !important;
+    margin: 0;
   }
   .swagger-ui {
     background-color: #0b0f19 !important;
@@ -585,6 +587,8 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
     color: #9ca3af !important;
     font-size: 14px !important;
   }
+
+  /* Scheme Container */
   .swagger-ui .scheme-container {
     background: #0f172a !important;
     box-shadow: none !important;
@@ -593,6 +597,16 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
     margin: 20px 0 !important;
     padding: 20px !important;
   }
+  .swagger-ui .schemes-title {
+    color: #ffffff !important;
+  }
+  .swagger-ui .schemes > select {
+    background: #1f2937 !important;
+    color: #ffffff !important;
+    border: 1px solid #374151 !important;
+  }
+
+  /* Operation Block (Endpoints) */
   .swagger-ui .opblock {
     border-radius: 16px !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -603,6 +617,7 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
   }
   .swagger-ui .opblock .opblock-summary {
     padding: 12px 20px !important;
+    border-bottom: none !important;
   }
   .swagger-ui .opblock .opblock-summary-method {
     border-radius: 8px !important;
@@ -611,6 +626,7 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
   }
   .swagger-ui .opblock-post {
     border-color: rgba(16, 185, 129, 0.3) !important;
+    background: rgba(16, 185, 129, 0.03) !important;
   }
   .swagger-ui .opblock-post .opblock-summary-method {
     background: rgba(16, 185, 129, 0.1) !important;
@@ -619,6 +635,7 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
   }
   .swagger-ui .opblock-get {
     border-color: rgba(59, 130, 246, 0.3) !important;
+    background: rgba(59, 130, 246, 0.03) !important;
   }
   .swagger-ui .opblock-get .opblock-summary-method {
     background: rgba(59, 130, 246, 0.1) !important;
@@ -632,17 +649,98 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
   .swagger-ui .opblock .opblock-summary-description {
     color: #9ca3af !important;
   }
-  .swagger-ui input[type=text], .swagger-ui select, .swagger-ui textarea {
+
+  /* Section Headers (Parameters, Responses) */
+  .swagger-ui .opblock .opblock-section-header {
+    background: rgba(31, 41, 55, 0.4) !important;
+    box-shadow: none !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+  .swagger-ui .opblock .opblock-section-header h4 {
+    color: #ffffff !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 600 !important;
+  }
+  .swagger-ui .opblock .opblock-section-header label {
+    color: #e5e7eb !important;
+  }
+
+  /* Table Headers & Rows */
+  .swagger-ui table thead tr th,
+  .swagger-ui table thead tr td {
+    color: #9ca3af !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    font-weight: 600 !important;
+  }
+  .swagger-ui .parameters-col_name {
+    color: #ffffff !important;
+  }
+  .swagger-ui .parameter__name.required::after {
+    color: #f87171 !important;
+  }
+  .swagger-ui .parameter__name.required span {
+    color: #f87171 !important;
+  }
+  .swagger-ui .parameter__in,
+  .swagger-ui .parameter__type {
+    color: #a855f7 !important;
+    font-family: monospace !important;
+  }
+  .swagger-ui .parameter__desc {
+    color: #d1d5db !important;
+  }
+
+  /* Response Status Codes & Examples */
+  .swagger-ui .response-col_status {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+  }
+  .swagger-ui .response-col_links {
+    color: #9ca3af !important;
+  }
+  .swagger-ui .responses-table td {
+    color: #e5e7eb !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  }
+  .swagger-ui .responses-table th {
+    color: #9ca3af !important;
+  }
+  .swagger-ui .response-col_description {
+    color: #e5e7eb !important;
+  }
+  .swagger-ui .response-col_description__inner h4 {
+    color: #9ca3af !important;
+    font-size: 12px !important;
+  }
+
+  /* Inputs, Selects, Textareas */
+  .swagger-ui input[type=text],
+  .swagger-ui select,
+  .swagger-ui textarea {
     background: #1f2937 !important;
     border: 1px solid #374151 !important;
     color: #ffffff !important;
     border-radius: 8px !important;
     padding: 8px 12px !important;
   }
+  .swagger-ui input[type=text]::placeholder,
+  .swagger-ui textarea::placeholder {
+    color: #6b7280 !important;
+  }
+
+  /* Buttons */
   .swagger-ui .btn {
     border-radius: 8px !important;
     font-weight: 500 !important;
     transition: all 0.2s !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+  .swagger-ui .btn:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
   }
   .swagger-ui .btn.execute {
     background-color: #06b6d4 !important;
@@ -653,18 +751,101 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
     background-color: #0891b2 !important;
     border-color: #0891b2 !important;
   }
-  .swagger-ui .tabli a {
-    color: #9ca3af !important;
-  }
-  .swagger-ui .tabli.active a {
+  .swagger-ui .btn.cancel {
+    background-color: #ef4444 !important;
+    border-color: #ef4444 !important;
     color: #ffffff !important;
   }
-  .swagger-ui .model-box {
-    background: rgba(31, 41, 55, 0.5) !important;
-    border: 1px solid #374151 !important;
-    border-radius: 12px !important;
+  .swagger-ui .btn.cancel:hover {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+  }
+  .swagger-ui .btn.try-out__btn {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+  }
+  .swagger-ui .btn.try-out__btn:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+  }
+
+  /* Tabs (Example Value / Schema) */
+  .swagger-ui .tab {
+    display: flex !important;
+  }
+  .swagger-ui .tabli {
+    border-right: none !important;
+    padding: 0 10px !important;
+  }
+  .swagger-ui .tabli a {
+    color: #9ca3af !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+  }
+  .swagger-ui .tabli.active a {
+    color: #06b6d4 !important;
+    border-bottom: 2px solid #06b6d4 !important;
+  }
+
+  /* Code / JSON Highlighting */
+  .swagger-ui .model-box,
+  .swagger-ui pre,
+  .swagger-ui code {
+    background: #0f172a !important;
+    color: #38bdf8 !important;
+    border-radius: 8px !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  }
+  .swagger-ui pre {
     padding: 15px !important;
   }
+  .swagger-ui pre.microlight {
+    background: #0f172a !important;
+  }
+  .swagger-ui pre.microlight .key {
+    color: #38bdf8 !important; /* light blue keys */
+  }
+  .swagger-ui pre.microlight .string {
+    color: #34d399 !important; /* green strings */
+  }
+  .swagger-ui pre.microlight .number {
+    color: #f59e0b !important; /* amber numbers */
+  }
+  .swagger-ui pre.microlight .boolean {
+    color: #a855f7 !important; /* purple booleans */
+  }
+  .swagger-ui pre.microlight .null {
+    color: #9ca3af !important;
+  }
+  
+  /* HighlightJS Syntax Override */
+  .swagger-ui .hljs-string,
+  .swagger-ui .string {
+    color: #34d399 !important;
+  }
+  .swagger-ui .hljs-attr,
+  .swagger-ui .key,
+  .swagger-ui .token.property {
+    color: #38bdf8 !important;
+  }
+  .swagger-ui .hljs-number,
+  .swagger-ui .number,
+  .swagger-ui .token.number {
+    color: #fbbf24 !important;
+  }
+  .swagger-ui .hljs-boolean,
+  .swagger-ui .boolean,
+  .swagger-ui .hljs-literal,
+  .swagger-ui .token.boolean {
+    color: #a855f7 !important;
+  }
+  .swagger-ui .hljs-keyword,
+  .swagger-ui .keyword {
+    color: #f43f5e !important;
+  }
+
+  /* Schemas Section & Model Containers */
   .swagger-ui section.models {
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 16px !important;
@@ -674,15 +855,101 @@ SWAGGER_UI_HTML = """<!DOCTYPE html>
   .swagger-ui section.models h4 {
     color: #ffffff !important;
     font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 600 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    padding-bottom: 10px !important;
+  }
+  .swagger-ui section.models.is-open h4 {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  }
+  .swagger-ui .model-container {
+    background: transparent !important;
+    border: none !important;
+    margin: 10px 0 !important;
+    padding: 0 !important;
+  }
+  .swagger-ui .model-box {
+    background: #0f172a !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+    border-radius: 12px !important;
+    padding: 15px !important;
+  }
+  
+  /* Model Box Control (Expand / Collapse trigger buttons) */
+  .swagger-ui button.model-box-control,
+  .swagger-ui .model-box-control,
+  .swagger-ui .model-box-control:focus,
+  .swagger-ui .model-box-control:active,
+  .swagger-ui .model-box-control:hover {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: #ffffff !important;
   }
   .swagger-ui .model-title {
-    color: #e5e7eb !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
   }
+  .swagger-ui .model-title .model-title__name {
+    color: #ffffff !important;
+  }
+  .swagger-ui .model-box-control .model-title__name {
+    color: #ffffff !important;
+  }
+  .swagger-ui .model-toggle {
+    filter: invert(1) !important; /* make the toggle arrow white */
+  }
+  .swagger-ui .model-toggle.collapsed {
+    filter: invert(1) !important;
+  }
+  
+  /* Model Properties styling */
   .swagger-ui .prop-name {
     color: #06b6d4 !important;
+    font-weight: 600 !important;
   }
   .swagger-ui .prop-type {
     color: #a855f7 !important;
+  }
+  .swagger-ui .prop-format {
+    color: #6b7280 !important;
+  }
+  .swagger-ui .model .inner-object {
+    color: #e5e7eb !important;
+  }
+
+  /* Fix background/color of the model boxes and controls that were appearing as white text on white bg */
+  .swagger-ui .model-box-control,
+  .swagger-ui button.model-box-control,
+  .swagger-ui .model-trigger,
+  .swagger-ui .model-jump-to-path,
+  .swagger-ui .json-schema-2020-12-accordion,
+  .swagger-ui .json-schema-2020-12-expand-deep-button {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+  .swagger-ui .json-schema-2020-12-accordion:hover,
+  .swagger-ui .json-schema-2020-12-expand-deep-button:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+  }
+  
+  /* Ensure the hover background on paths/endpoints is dark */
+  .swagger-ui .opblock-tag:hover {
+    background: rgba(255, 255, 255, 0.02) !important;
+  }
+  .swagger-ui .opblock-tag {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+  
+  /* Loading indicator */
+  .swagger-ui .loading-container .loading::before {
+    border-color: #06b6d4 transparent #06b6d4 transparent !important;
   }
 </style>
 </head>
